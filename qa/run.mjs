@@ -126,6 +126,11 @@ try {
   const pg = await pageAt(D);
   // 4. 通しで遊ぶ（まちがい・ヒント・続きから・お会計のやり直しを含む）
   check("初めて開くと遊び方が出る", await pg.locator("#core-coach").waitFor({ timeout: 3000 }).then(() => true, () => false));
+  // はじめての練習の吹き出しが、覚えるメモと「覚えた！」のボタンを隠さない（スマホの小さい画面・文字とても大きい も。2026-11-29 題に付いてメモの品を隠していた。shared-workflows incidents/2026-11-29-first-coach-covers-memo.md）
+  for (const [w, h, f] of [[360, 640, null], [390, 844, null], [360, 640, 3]]) { const pc = await pageAt(D, w, null, f); await pc.setViewportSize({ width: w, height: h }); await pc.waitForTimeout(1200);
+    const ov = await pc.evaluate(() => { const b = document.querySelector("#core-coach:not([hidden])"); if (!b) return "吹き出しが無い"; const B = b.getBoundingClientRect(), hit = (el) => { const r = el.getBoundingClientRect(); return Math.min(B.bottom, r.bottom) - Math.max(B.top, r.top) > 2 && Math.min(B.right, r.right) - Math.max(B.left, r.left) > 2; };
+      return [...document.querySelectorAll("#memo li"), document.getElementById("ready")].filter((el) => el && hit(el)).map((el) => el.id || el.textContent.trim()).join(","); });
+    check(`はじめての吹き出しが、覚えるメモと「覚えた！」を隠さない（${w}×${h}${f ? "・文字" + f : ""}）`, ov === "", ov); await pc.context().close(); }
   await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); check("遊び方を Esc で閉じられる", await pg.locator("#howto[open]").count() === 0);
   await pg.reload(); await pg.waitForTimeout(200); check("遊び方を Esc で閉じても、開き直したとき出ない", await pg.locator("#howto[open]").count() === 0);
   await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(200); await firstClose(pg); await pg.reload(); await pg.waitForTimeout(200); check("遊び方を「わかった」で閉じてすぐ読み直しても出ない", await pg.locator("#howto[open]").count() === 0);
