@@ -53,7 +53,7 @@ button.sub:disabled,button.main:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:10px}.row>.sub,.row>.main{flex:1 1 0}
 .note{color:var(--ink2);font-size:.85rem;line-height:1.7;margin:0;text-align:center}
 .note a,.about a{color:var(--red2);display:inline-flex;align-items:center;min-height:44px}
-.big{font-weight:900;font-size:1.5rem;text-align:center;margin:0;line-height:1.35}
+.big{font-weight:900;font-size:1.5rem;text-align:center;margin:0;line-height:1.35;text-wrap:balance}.big.nb{word-break:keep-all;overflow-wrap:anywhere}
 .step{display:flex;gap:6px;justify-content:center;font-size:.8rem;color:var(--ink2);flex-wrap:wrap}
 .step span{padding:2px 10px;border-radius:99px;border:1.5px solid var(--line)}
 .step span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -1708,7 +1708,7 @@ function shelfView(run, trip) {
   Core.screens.mark("shelfView"); // 「戻る」でホームへ（sync-template の migrateBack）
   const cols = trip.shelf.length > 12 ? 4 : 3, left = trip.items.length - cur.got.length;
   app.innerHTML = `${headOf(run, tripLabel(run))}${stepBar(trip)}
-    <p class="big" data-a11y-say style="font-size:1.15rem">メモにあった品を、棚から選んでください</p>
+    <p class="big nb" data-a11y-say style="font-size:1.15rem">メモにあった品を、<wbr>棚から選んでください</p>
     <div class="shelf c${cols}" id="shelf">${trip.shelf.map((id) => itemBtn(id, cur.got.includes(id) ? "got" : cur.ng.includes(id) ? "ng" : cur.hl === id ? "glow" : "")).join("")}</div>
     <div class="basket" id="basket" aria-live="polite"><span class="lbl">かご</span>${cur.got.length ? cur.got.map((id) => `<span aria-label="${BY[id].n}">${BY[id].e}</span>`).join("") : `<span class="ph">まだ空です</span>`}<span class="lbl" style="margin-left:auto">のこり ${left}品</span></div>
     <div class="msg" id="msg" data-a11y-say aria-live="polite"></div>
