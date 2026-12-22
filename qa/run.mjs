@@ -325,6 +325,17 @@ try {
   check("QA の操作が最後まで完了する", false, e.message.split("\n")[0]);
 } finally {
   try {
+    // 「選ぶ」の見出し「メモにあった品を、棚から選んでください」が「くだ／さい」と1〜2字だけの行を作らない（2026-12-22：幅390pxで落ちていた）。「、」のあとで折り返す
+    {
+      const bad = [];
+      for (const w of [320, 360, 390, 430]) {
+        const pw = await pageAt("2026-12-22", w); await firstClose(pw).catch(() => {}); await pw.click("#go-d"); await pw.click("#ready"); await pw.waitForSelector("#shelf");
+        const lines = await pw.evaluate(() => { const e = document.querySelector(".big.nb"), o = {}; if (!e) return null; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = tw.nextNode());) for (let i = 0; i < t.length; i++) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const q = r.getClientRects()[0]; if (q) (o[Math.round(q.top)] = o[Math.round(q.top)] || []).push(t.data[i]); } return Object.values(o).map((a) => a.join("")); });
+        if (!lines || lines.some((l) => l.length < 3)) bad.push(w + ":" + JSON.stringify(lines));
+        await pw.context().close();
+      }
+      check("「選ぶ」の見出しが、どのスマホ幅でも1〜2字だけの行を作らない", bad.length === 0, bad.join(" | "));
+    }
     const pf = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await pf.goto(url); await pf.evaluate(() => localStorage.clear()); await pf.reload();
     await firstClose(pf).catch(() => {});
