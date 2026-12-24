@@ -89,6 +89,10 @@ const html = readFileSync(path.join(root, "index.html"), "utf8"), game = readFil
 }
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// 0時をまたぐ実行でも、検査の「今日」とページの「今日」がずれないよう、どの context も始めに決めた今日の昼で時計を止める（shared-workflows incidents/2026-12-01-qa-midnight-crossing.md）
+const PIN_DAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const unpinnedBrowser = Object.create(browser);
+{ const nc = browser.newContext.bind(browser); unpinnedBrowser.newContext = nc; browser.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(PIN_DAY + "T03:00:00Z")); return c; }; }
 const isNoise = (t) => /fonts\.(googleapis|gstatic)\.com|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|net::ERR_/.test(t);
 const errors = [];
 // その日の日本時間 12時に時計を合わせたページ（記録 state を入れて開く）
@@ -351,7 +355,7 @@ try {
   // 引き継ぎコード（別の端末へ記録を移す。shared-workflows template/qa/transfer-check.mjs）
   try {
     const sample = { "otsukai-v1": JSON.stringify({ v: 1, days: { "2026-11-10": { m: [0, 1, 0], h: [0, 0, 0], c: [0, 0, 0], r: [3, 3, 0] } }, hdays: {}, adays: {}, dex: { carrot: 2, apple: 1 }, runs: {}, tut: true, kofi: {}, ebest: 5, calc: 3, trips: 3, t: 1 }), "otsukai-fs": "2" };
-    await checkTransfer({ browser, url, game: "otsukai-memo", sample, check, open: async (p) => { await firstClose(p); } }); // 初めての端末では遊び方が開いているので閉じてから
+    await checkTransfer({ browser: unpinnedBrowser, url, game: "otsukai-memo", sample, check, open: async (p) => { await firstClose(p); } }); // 初めての端末では遊び方が開いているので閉じてから
   } catch (e) { check("引き継ぎの検査が最後まで完了する", false, e.message.split("\n")[0]); }
   // 保存に失敗したら知らせる（2026-11-07 暑さ指数よみで見つけた。黙って記録が消えないように）
   { const ps = await browser.newPage(); await ps.goto(url); await ps.waitForTimeout(200);
